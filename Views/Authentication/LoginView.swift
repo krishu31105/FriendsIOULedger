@@ -8,101 +8,129 @@ struct LoginView: View {
     var body: some View {
 
         ZStack {
-
-            Color(.systemGroupedBackground)
+            AppTheme.background
                 .ignoresSafeArea()
 
-            VStack(spacing: 22) {
+            ScrollView {
+                VStack(spacing: 24) {
 
-                Spacer()
+                    Spacer(minLength: 30)
 
-                Image(systemName: "person.2.fill")
-                    .font(.system(size: 55))
-                    .foregroundColor(.blue)
+                    // App Logo
+                    Image("AppLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 110, height: 110)
 
-                Text("Friends IOU Ledger")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
+                    Text("Friends IOU Ledger")
+                        .font(.largeTitle)
+                        .fontWeight(.bold)
+                        .foregroundColor(AppTheme.darkBlue)
 
-                Text("Manage money between friends easily")
-                    .foregroundColor(.secondary)
+                    Text("Manage money between friends easily")
+                        .foregroundColor(AppTheme.secondaryText)
 
-                Spacer()
+                    // Face ID Section
+                    VStack(spacing: 18) {
 
-                // Face ID Login
+                        Image(systemName: "faceid")
+                            .font(.system(size: 45))
+                            .foregroundColor(AppTheme.orange)
 
-                Button {
-                    Task {
-                        await viewModel.authenticateWithFaceID()
+                        Text("Welcome Back!")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .foregroundColor(.white)
+
+                        Text("Secure access to your ledger")
+                            .font(.subheadline)
+                            .foregroundColor(.white.opacity(0.85))
+
+                        Button {
+                            Task {
+                                await viewModel.authenticateWithFaceID()
+                            }
+                        } label: {
+                            Label(
+                                "Login with Face ID",
+                                systemImage: "faceid"
+                            )
+                            .fontWeight(.bold)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(AppTheme.orange)
+                            .foregroundColor(AppTheme.darkBlue)
+                            .cornerRadius(AppTheme.cornerRadius)
+                        }
+                        .disabled(
+                            viewModel.isLoading ||
+                            viewModel.showManualLogin
+                        )
+
+                        if viewModel.isLoading {
+                            ProgressView("Authenticating...")
+                                .tint(AppTheme.orange)
+                                .foregroundColor(.white)
+                        }
                     }
-                } label: {
-
-                    Label(
-                        "Login with Face ID",
-                        systemImage: "faceid"
-                    )
-                    .fontWeight(.semibold)
+                    .padding(22)
                     .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-                }
-                .disabled(viewModel.isLoading || viewModel.showManualLogin)
+                    .background(AppTheme.darkBlue)
+                    .cornerRadius(22)
 
-                if viewModel.isLoading {
-                    ProgressView("Authenticating...")
-                }
+                    // Manual Login
+                    VStack(alignment: .leading, spacing: 16) {
 
-                // Manual Login
+                        Text("Manual Login")
+                            .font(.title3)
+                            .fontWeight(.bold)
+                            .foregroundColor(AppTheme.darkBlue)
 
-                if viewModel.showManualLogin {
-
-                    Text("Please use manual login.")
-                        .foregroundColor(.orange)
-                        .font(.subheadline)
-                }
-
-                Text("OR LOGIN MANUALLY")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                TextField("Enter username", text: $viewModel.username)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .padding()
-                    .background(Color.white)
-                    .cornerRadius(10)
-
-                SecureField("Enter password", text: $viewModel.password)
-                    .padding()
-                    .background(Color.white)
-                    .cornerRadius(10)
-
-                Button {
-                    viewModel.login()
-                } label: {
-
-                    Text("Login")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
+                        TextField(
+                            "Enter username",
+                            text: $viewModel.username
+                        )
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                         .padding()
-                        .background(Color.green)
-                        .foregroundColor(.white)
-                        .cornerRadius(12)
+                        .background(Color.white)
+                        .cornerRadius(10)
+
+                        SecureField(
+                            "Enter password",
+                            text: $viewModel.password
+                        )
+                        .padding()
+                        .background(Color.white)
+                        .cornerRadius(10)
+
+                        Button {
+                            viewModel.login()
+                        } label: {
+                            Text("Login")
+                                .fontWeight(.bold)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(AppTheme.darkBlue)
+                                .foregroundColor(.white)
+                                .cornerRadius(AppTheme.cornerRadius)
+                        }
+
+                        if !viewModel.errorMessage.isEmpty {
+                            Text(viewModel.errorMessage)
+                                .font(.footnote)
+                                .foregroundColor(AppTheme.danger)
+                                .multilineTextAlignment(.center)
+                        }
+                    }
+                    .padding()
+                    .background(AppTheme.cardBackground)
+                    .cornerRadius(18)
+
+                    Spacer(minLength: 25)
                 }
-
-                if !viewModel.errorMessage.isEmpty {
-
-                    Text(viewModel.errorMessage)
-                        .font(.footnote)
-                        .foregroundColor(.red)
-                        .multilineTextAlignment(.center)
-                }
-
-                Spacer()
+                .padding(22)
             }
-            .padding(25)
         }
     }
 }

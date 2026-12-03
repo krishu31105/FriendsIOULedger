@@ -1,28 +1,31 @@
 
 import Foundation
+import SwiftUI
 import Combine
 import LocalAuthentication
 
 @MainActor
 class LoginViewModel: ObservableObject {
 
-    // MARK: - Input Fields
+    // MARK: - Published Properties
+
+    @Published var isAuthenticated = false
 
     @Published var username = ""
     @Published var password = ""
 
-    // MARK: - Authentication State
-
-    @Published var isAuthenticated = false
     @Published var errorMessage = ""
-    @Published var isLoading = false
-    @Published var showManualLogin = false
 
-    // MARK: - Face ID Attempts
+    @Published var isLoading = false
 
     @Published var failedFaceIDAttempts = 0
 
+    @Published var showManualLogin = false
+
+    // MARK: - Face ID Settings
+
     private let maximumFaceIDAttempts = 3
+
     private let authenticationService = AuthenticationService()
 
     // MARK: - Manual Login
@@ -37,15 +40,10 @@ class LoginViewModel: ObservableObject {
             in: .whitespacesAndNewlines
         )
 
-        errorMessage = ""
+        guard !enteredUsername.isEmpty,
+              !enteredPassword.isEmpty else {
 
-        guard !enteredUsername.isEmpty else {
-            errorMessage = "Please enter your username."
-            return
-        }
-
-        guard !enteredPassword.isEmpty else {
-            errorMessage = "Please enter your password."
+            errorMessage = "Please enter username and password."
             return
         }
 
@@ -54,11 +52,9 @@ class LoginViewModel: ObservableObject {
 
             isAuthenticated = true
             errorMessage = ""
-            failedFaceIDAttempts = 0
 
         } else {
 
-            isAuthenticated = false
             errorMessage = "Invalid username or password."
         }
     }
@@ -67,7 +63,10 @@ class LoginViewModel: ObservableObject {
 
     func authenticateWithFaceID() async {
 
-        guard !showManualLogin else {
+        guard failedFaceIDAttempts < maximumFaceIDAttempts else {
+
+            showManualLogin = true
+            errorMessage = "Maximum Face ID attempts reached. Please login manually."
             return
         }
 
@@ -83,51 +82,38 @@ class LoginViewModel: ObservableObject {
             let success = try await authenticationService.authenticate()
 
             if success {
+
                 isAuthenticated = true
-                errorMessage = ""
                 failedFaceIDAttempts = 0
-            }
+                errorMessage = ""
 
-        } catch {
-
-            let authError = error as? LAError
-
-            if authError?.code == .authenticationFailed {
+            } else {
 
                 failedFaceIDAttempts += 1
 
                 if failedFaceIDAttempts >= maximumFaceIDAttempts {
 
                     showManualLogin = true
-
-                    errorMessage = """
-                    Face ID failed 3 times.
-                    Please login using your username and password.
-                    """
+                    errorMessage = "Maximum Face ID attempts reached. Please login manually."
 
                 } else {
 
-                    errorMessage = """
-                    Face ID failed.
-                    Attempt \(failedFaceIDAttempts) of 3.
-                    Please try again.
-                    """
+                    errorMessage = "Face ID authentication failed. Please try again."
                 }
+            }
 
-            } else if authError?.code == .biometryLockout {
+        } catch {
+
+            failedFaceIDAttempts += 1
+
+            if failedFaceIDAttempts >= maximumFaceIDAttempts {
 
                 showManualLogin = true
-                errorMessage = "Face ID is locked. Please login manually."
-
-            } else if authError?.code == .userCancel ||
-                        authError?.code == .systemCancel {
-
-                errorMessage = "Authentication cancelled."
+                errorMessage = "Face ID unavailable or maximum attempts reached. Please login manually."
 
             } else {
 
-                showManualLogin = true
-                errorMessage = "Face ID unavailable. Please login manually."
+                errorMessage = error.localizedDescription
             }
         }
     }
@@ -137,9 +123,12 @@ class LoginViewModel: ObservableObject {
     func logout() {
 
         isAuthenticated = false
+
         username = ""
         password = ""
+
         errorMessage = ""
+
         failedFaceIDAttempts = 0
         showManualLogin = false
     }

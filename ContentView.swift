@@ -4,7 +4,6 @@ import SwiftUI
 struct ContentView: View {
 
     @StateObject private var loginViewModel = LoginViewModel()
-
     @StateObject private var iouViewModel = IOUViewModel()
 
     var body: some View {
@@ -20,10 +19,10 @@ struct ContentView: View {
                 LoginView(viewModel: loginViewModel)
             }
         }
+        .preferredColorScheme(.light)
     }
 }
 
 #Preview {
     ContentView()
 }
-
